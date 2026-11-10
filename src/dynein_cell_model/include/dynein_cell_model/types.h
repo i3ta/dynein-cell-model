@@ -31,6 +31,7 @@ struct DiffusionParams {
                    ///< concentration of active GTPase
   double s1;       ///< Basal deactivation rate of GTPase
   double s2;  ///< Rate constant of negative feedback from F-actin on GTPase
+  double s2C; ///< Rate constant of cytosolic feedback from FC on AC
   double F0;  ///< Sensitivity of negative feedback of GTPase to the
               ///< concentration of F-actin
   double kn;  ///< Rate constant of F-actin polymerization

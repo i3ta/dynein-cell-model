@@ -1,7 +1,9 @@
 #include <filesystem>
+#include <fstream>
 
 #include <gtest/gtest.h>
 #include <highfive/H5File.hpp>
+#include <yaml-cpp/yaml.h>
 
 #include "dynein_cell_model/dynein_cell_model.h"
 #include "dynein_cell_model/diffusion.h"
@@ -49,6 +51,7 @@ TEST(ProceduralApi, ConfigRoundTripsEverySavedField) {
   auto config = smallConfig();
   config.g = 1.7;
   config.propFactor = 0.4;
+  config.s2C = 0.2;
   config.saveDir = "snapshots";
   config.diffusionBackend = "kokkos";
   config.t = 3;
@@ -60,10 +63,63 @@ TEST(ProceduralApi, ConfigRoundTripsEverySavedField) {
   EXPECT_EQ(loaded.adhNum, config.adhNum);
   EXPECT_DOUBLE_EQ(loaded.g, config.g);
   EXPECT_DOUBLE_EQ(loaded.propFactor, config.propFactor);
+  EXPECT_DOUBLE_EQ(loaded.s2C, config.s2C);
+  EXPECT_DOUBLE_EQ(loaded.getDiffusionParams().s2C, config.s2C);
   EXPECT_EQ(loaded.saveDir, config.saveDir);
   EXPECT_EQ(loaded.diffusionBackend, config.diffusionBackend);
   EXPECT_EQ(loaded.t, config.t);
   std::filesystem::remove(path);
+}
+
+TEST(ProceduralApi, MissingCytosolicFeedbackRetainsLegacyDefault) {
+  const auto path =
+      std::filesystem::temp_directory_path() / "dcm-config-legacy-feedback.yaml";
+  auto config = smallConfig();
+  config.s2C = 0.2;
+  config.saveFile(path.string());
+  auto yaml = YAML::LoadFile(path.string());
+  yaml.remove("s2_c");
+  {
+    std::ofstream output(path);
+    output << yaml;
+  }
+  const dcm::CellModelConfig loaded(path.string());
+  EXPECT_DOUBLE_EQ(loaded.s2C, 0.05);
+  std::filesystem::remove(path);
+}
+
+TEST(ProceduralApi, CytosolicFeedbackChangesACWithoutChangingA) {
+  for (const auto &backend : {"eigen", "kokkos"}) {
+#ifndef DCM_ENABLE_KOKKOS
+    if (std::string(backend) == "kokkos")
+      continue;
+#endif
+    SCOPED_TRACE(backend);
+    auto config = smallConfig();
+    config.diffusionBackend = backend;
+    config.diffT = 1;
+    config.DA = config.DI = 0;
+    config.s2C = 0.05;
+    const auto cell = disk(20, 20, 6), nuc = disk(20, 20, 2);
+    const auto env = environment(20, 20);
+    auto weak = dcm::initializeState(config, cell, nuc, env);
+    config.s2C = 0.2;
+    auto strong = dcm::initializeState(config, cell, nuc, env);
+    for (auto *state : {&weak, &strong}) {
+      state->A.setConstant(0.3);
+      state->I.setConstant(0.6);
+      state->F.setConstant(1.0);
+      state->AC.setConstant(0.3);
+      state->IC.setConstant(0.6);
+      state->FC.setConstant(1.0);
+      dcm::diffuseK0Adh(*state);
+    }
+    // At a cytosolic pixel, isolate the extra AC deactivation in one step.
+    const double extraDeactivation =
+        config.dt * config.delta * (0.2 - 0.05) / (config.F0 + 1.0) * 0.3;
+    EXPECT_NEAR(weak.AC(10, 13) - strong.AC(10, 13), extraDeactivation, 1e-12);
+    EXPECT_TRUE(weak.A.isApprox(strong.A, 1e-12));
+  }
 }
 
 TEST(ProceduralApi, KokkosDiffusionMatchesEigenReference) {
@@ -72,6 +128,7 @@ TEST(ProceduralApi, KokkosDiffusionMatchesEigenReference) {
 #else
   auto config = smallConfig();
   config.diffT = 3;
+  config.s2C = 0.2;
   const auto cell = disk(20, 20, 6);
   const auto nuc = disk(20, 20, 2);
   const auto env = environment(20, 20);

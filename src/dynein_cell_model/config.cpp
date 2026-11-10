@@ -59,6 +59,7 @@ CellModelConfig::CellModelConfig() {
   dynScale = 0.683;
   s1 = 0.7;
   s2 = 0.2;
+  s2C = 0.05;
   diffT = 100;
   dt = 3.75e-4;
   dx = 7.0755e-3;
@@ -108,6 +109,7 @@ CellModelConfig::CellModelConfig(std::string config_file) : CellModelConfig() {
   A0 = config["A0"].as<double>();
   s1 = config["s1"].as<double>();
   s2 = config["s2"].as<double>();
+  s2C = config["s2_c"].as<double>(s2C);
   F0 = config["F0"].as<double>();
   kn = config["kn"].as<double>();
   ks = config["ks"].as<double>();
@@ -165,6 +167,7 @@ void CellModelConfig::saveFile(std::string dest_file) const {
   config["A0"] = A0;
   config["s1"] = s1;
   config["s2"] = s2;
+  config["s2_c"] = s2C;
   config["F0"] = F0;
   config["kn"] = kn;
   config["ks"] = ks;
@@ -204,6 +207,7 @@ DiffusionParams CellModelConfig::getDiffusionParams() const {
       .A0 = A0,
       .s1 = s1,
       .s2 = s2,
+      .s2C = s2C,
       .F0 = F0,
       .kn = kn,
       .ks = ks,

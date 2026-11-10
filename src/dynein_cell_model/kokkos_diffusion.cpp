@@ -71,7 +71,6 @@ void diffuseK0AdhKokkos(CellState &state) {
   const auto policy = Kokkos::MDRangePolicy<Kokkos::Rank<2>>(
       {state.frameRowStart, state.frameColStart},
       {state.frameRowEnd + 1, state.frameColEnd + 1});
-  const double s2C = 0.05;
   const DiffusionParams params = state.params;
   const double a0Cubed = std::pow(params.A0, 3);
   const double dx2 = params.dx * params.dx;
@@ -121,7 +120,7 @@ void diffuseK0AdhKokkos(CellState &state) {
                     ic(row, col) -
                 params.delta *
                     (params.s1 +
-                     s2C * fc(row, col) / (params.F0 + fc(row, col))) *
+                     params.s2C * fc(row, col) / (params.F0 + fc(row, col))) *
                     ac(row, col);
             const double hC = params.eps * (params.kn * ac(row, col) -
                                             params.ks * fc(row, col));

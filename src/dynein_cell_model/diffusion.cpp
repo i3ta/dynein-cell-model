@@ -47,7 +47,6 @@ void diffuseK0Adh(CellState &state) {
 void diffuseK0AdhEigen(CellState &state) {
   const auto &config = state.config;
 
-  double s2C = 0.05;
   double a0Cubed = std::pow(config.A0, 3);
   double dx2 = config.dx * config.dx;
 
@@ -120,7 +119,7 @@ void diffuseK0AdhEigen(CellState &state) {
                     state.IC(i, j) -
                 config.delta *
                     (config.s1 +
-                     s2C * state.FC(i, j) /
+                     config.s2C * state.FC(i, j) /
                          (config.F0 + state.FC(i, j))) *
                     state.AC(i, j);
             double hC =
