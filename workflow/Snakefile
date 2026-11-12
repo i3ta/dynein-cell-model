@@ -1,0 +1,256 @@
+from pathlib import Path
+import json
+import re
+import sys
+
+from snakemake.exceptions import WorkflowError
+
+configfile: "experiments/cross22.yaml"
+
+RUNS = config["runs"]
+GROUPS = config["comparisons"]
+SMOKE_RUNS = GROUPS["smoke"]
+FULL_RUNS = [name for name in RUNS if name not in SMOKE_RUNS]
+EXISTING = config.get("existing_results")
+OUTPUT = config.get("output_root", "results/cross22-imported" if EXISTING else "results/cross22")
+BASE = Path(config["base_run"])
+BUILD_DIR = config["build_dir"]
+EXTERNAL_SIMULATOR = config.get("simulator")
+SIMULATOR = EXTERNAL_SIMULATOR or f"{BUILD_DIR}/examples/run_model"
+MASKS = ("cell.png", "A.png", "AC.png", "I.png", "IC.png")
+MOVEMENT_PLOT = "diagnostics/movement/{run}.png"
+STATIC_OUTPUTS = (
+    "figures/fig1.png",
+    "figures/nuc_evol.png",
+    MOVEMENT_PLOT,
+    "diagnostics/movement/{run}_timeseries.csv",
+    "diagnostics/movement/summary.csv",
+    "diagnostics/ac_boundary/{run}.png",
+    "diagnostics/ac_boundary/{run}_mask_changes.png",
+    "diagnostics/ac_boundary/{run}_timeseries.csv",
+    "diagnostics/ac_boundary/summary.csv",
+    "diagnostics/ac_boundary/input_manifest.json",
+)
+PYTHON = sys.executable
+
+sys.path.insert(0, str(Path("scripts").resolve()))
+
+
+def run_path(run, filename):
+    return f"{OUTPUT}/{run}/{filename}"
+
+
+def source_dir(run):
+    if EXISTING:
+        folder = config.get("existing_run_names", {}).get(run, run)
+        return Path(EXISTING).resolve() / folder
+    return Path(OUTPUT) / run
+
+
+def result(wildcards):
+    return str(source_dir(wildcards.run) / "results.h5")
+
+
+def environment(wildcards):
+    return str(source_dir(wildcards.run) / "env.png")
+
+
+def boundary_config(wildcards):
+    path = source_dir(wildcards.run) / "config.yaml"
+    return str(path) if not EXISTING or path.is_file() else []
+
+
+def comparison_files(group):
+    return [f"{OUTPUT}/comparisons/{group}/{name}" for name in ("summary.csv", "comparison.png")]
+
+
+def movement_tables(group, filename):
+    return [
+        run_path(run, f"diagnostics/movement/{filename.format(run=run)}")
+        for run in GROUPS[group]
+    ]
+
+
+for group, members in GROUPS.items():
+    if len(set(members)) < 2 or len(set(members)) != len(members) or set(members) - RUNS.keys():
+        raise WorkflowError(f"Comparison {group!r} must list at least two distinct configured runs")
+
+
+wildcard_constraints:
+    run="|".join(map(re.escape, RUNS)),
+    group="|".join(map(re.escape, GROUPS)),
+
+
+rule smoke:
+    input:
+        [run_path(run, MOVEMENT_PLOT.format(run=run)) for run in SMOKE_RUNS],
+        comparison_files("smoke")
+    default_target: True
+
+
+rule cross22_figures:
+    input:
+        [run_path(run, filename.format(run=run)) for run in FULL_RUNS for filename in STATIC_OUTPUTS],
+        [path for group in GROUPS if group != "smoke" for path in comparison_files(group)]
+
+
+if not EXISTING and not EXTERNAL_SIMULATOR:
+    rule build_simulator:
+        input:
+            "CMakeLists.txt",
+            "examples/CMakeLists.txt",
+            "examples/run_model.cpp",
+            "tests/CMakeLists.txt",
+            sorted(str(path) for root in ("src", "cmake") for path in Path(root).rglob("*")
+                   if path.is_file() and path.suffix in {".c", ".cc", ".cpp", ".h", ".hpp", ".cmake", ".txt"})
+        output:
+            update(SIMULATOR)
+        threads: 4
+        params:
+            build_dir=BUILD_DIR,
+            args=config["cmake_args"]
+        log:
+            f"{BUILD_DIR}/run_model-build.log"
+        shell:
+            """
+            mkdir -p {params.build_dir:q}
+            (
+                cmake -S . -B {params.build_dir:q} -DCMAKE_BUILD_TYPE=Release {params.args:q} &&
+                cmake --build {params.build_dir:q} --target run_model --parallel {threads}
+            ) > {log:q} 2>&1 || {{
+                status=$?
+                tail -n 80 {log:q} >&2
+                exit "$status"
+            }}
+            touch {output:q}
+            """
+
+
+if not EXISTING:
+    rule simulate:
+        input:
+            simulator=SIMULATOR,
+            base=str(BASE / "config.yaml"),
+            masks=[str(BASE / mask) for mask in MASKS],
+            generator="scripts/create_cross22_experiments.py",
+            script="scripts/run_cross22_simulation.py"
+        output:
+            h5=update(run_path("{run}", "results.h5")),
+            config=update(run_path("{run}", "config.yaml")),
+            env=update(run_path("{run}", "env.png"))
+        log:
+            run_path("{run}", "simulation.log")
+        params:
+            overrides=lambda wc: json.dumps({**config["defaults"], **RUNS[wc.run]}, sort_keys=True)
+        threads: config["simulation_threads"]
+        resources:
+            simulations=1
+        shell:
+            "KOKKOS_NUM_THREADS={threads} {PYTHON:q} {input.script:q} "
+            "{input.simulator:q} {input.base:q} {output.h5:q} {params.overrides:q} {input.masks:q} "
+            "> {log:q} 2>&1"
+
+
+rule figure1:
+    input:
+        h5=result,
+        env=environment,
+        script="scripts/gen_fig1_batched.py"
+    output:
+        run_path("{run}", "figures/fig1.png")
+    params:
+        directory=lambda wc: str(source_dir(wc.run)),
+        batch_size=config["plot_batch_size"]
+    shell:
+        "MPLBACKEND=Agg {PYTHON:q} {input.script:q} {params.directory:q} {output:q} {params.batch_size}"
+
+
+rule nucleus_evolution:
+    input:
+        h5=result,
+        script="scripts/visualize_nuc_evolution_batched.py"
+    output:
+        run_path("{run}", "figures/nuc_evol.png")
+    params:
+        directory=lambda wc: str(source_dir(wc.run)),
+        batch_size=config["plot_batch_size"]
+    shell:
+        "MPLBACKEND=Agg {PYTHON:q} {input.script:q} {params.directory:q} {output:q} {params.batch_size}"
+
+
+rule animate:
+    input:
+        h5=result,
+        env=environment,
+        script="scripts/anim_cell_batched.py"
+    output:
+        run_path("{run}", "figures/anim.gif")
+    params:
+        directory=lambda wc: str(source_dir(wc.run)),
+        batch_size=config["plot_batch_size"],
+        downsample=config["animation_downsample"]
+    shell:
+        "MPLBACKEND=Agg {PYTHON:q} {input.script:q} {params.directory:q} {output:q} "
+        "{params.batch_size} {params.downsample}"
+
+
+rule movement:
+    input:
+        h5=result,
+        script="scripts/plot_cross22_diagnostics.py"
+    output:
+        plot=run_path("{run}", MOVEMENT_PLOT),
+        series=run_path("{run}", "diagnostics/movement/{run}_timeseries.csv"),
+        summary=run_path("{run}", "diagnostics/movement/summary.csv")
+    params:
+        directory=lambda wc: str(source_dir(wc.run)),
+        destination=run_path("{run}", "diagnostics/movement")
+    shell:
+        "{PYTHON:q} {input.script:q} {params.directory:q} --output {params.destination:q} --name {wildcards.run:q}"
+
+
+rule ac_boundary:
+    input:
+        h5=result,
+        config=boundary_config,
+        script="scripts/analyze_ac_boundary.py"
+    output:
+        plot=run_path("{run}", "diagnostics/ac_boundary/{run}.png"),
+        masks=run_path("{run}", "diagnostics/ac_boundary/{run}_mask_changes.png"),
+        series=run_path("{run}", "diagnostics/ac_boundary/{run}_timeseries.csv"),
+        summary=run_path("{run}", "diagnostics/ac_boundary/summary.csv"),
+        manifest=run_path("{run}", "diagnostics/ac_boundary/input_manifest.json")
+    params:
+        destination=run_path("{run}", "diagnostics/ac_boundary"),
+        threshold=config["ac_threshold"]
+    shell:
+        "{PYTHON:q} {input.script:q} {input.h5:q} --output {params.destination:q} "
+        "--threshold {params.threshold} --name {wildcards.run:q}"
+
+
+rule compare_movement:
+    input:
+        series=lambda wc: movement_tables(wc.group, "{run}_timeseries.csv"),
+        summaries=lambda wc: movement_tables(wc.group, "summary.csv"),
+        script="scripts/plot_cross22_diagnostics.py"
+    output:
+        summary=f"{OUTPUT}/comparisons/{{group}}/summary.csv",
+        plot=f"{OUTPUT}/comparisons/{{group}}/comparison.png"
+    params:
+        members=lambda wc: GROUPS[wc.group]
+    run:
+        import csv
+        from plot_cross22_diagnostics import plot_comparison, write_csv
+
+        records = {}
+        summaries = []
+        for name, series, summary in zip(params.members, input.series, input.summaries):
+            with open(series, newline="") as stream:
+                records[name] = [
+                    {field: float(row[field]) for field in ("step", "nuc_forward_px", "AC_forward_offset_px")}
+                    for row in csv.DictReader(stream)
+                ]
+            with open(summary, newline="") as stream:
+                summaries.extend(csv.DictReader(stream))
+        plot_comparison(Path(output.plot), records)
+        write_csv(Path(output.summary), summaries)

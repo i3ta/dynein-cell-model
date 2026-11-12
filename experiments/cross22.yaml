@@ -1,0 +1,32 @@
+base_run: run/other-experiments/2_5m-nuc
+build_dir: build-cross22
+cmake_args: []
+simulation_threads: 1
+plot_batch_size: 10
+animation_downsample: 2
+ac_threshold: 0.1
+
+defaults:
+  s2_c: 0.2
+  num_iters: 500000
+
+runs:
+  baseline_s2_c_0_05: {s2_c: 0.05}
+  baseline_s2_c_0_10: {s2_c: 0.1, seed: 0, num_iters: 500000, save_t: 1000}
+  baseline_s2_c_0_20: {}
+  act_slope_0_20: {act_slope: 0.2}
+  adh_frac_0_06: {adh_frac: 0.06}
+  act_slope_0_20_adh_frac_0_06: {act_slope: 0.2, adh_frac: 0.06}
+  dyn_basal_0_50: {dyn_basal: 0.5, num_iters: 100000}
+  smoke_s2_c_0_05: {s2_c: 0.05, num_iters: 10, save_t: 1}
+  smoke_s2_c_0_20: {s2_c: 0.2, num_iters: 10, save_t: 1}
+
+comparisons:
+  smoke: [smoke_s2_c_0_05, smoke_s2_c_0_20]
+  feedback: [baseline_s2_c_0_05, baseline_s2_c_0_10, baseline_s2_c_0_20]
+  parameter_sweep:
+    - baseline_s2_c_0_20
+    - act_slope_0_20
+    - adh_frac_0_06
+    - act_slope_0_20_adh_frac_0_06
+    - dyn_basal_0_50

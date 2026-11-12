@@ -12,7 +12,7 @@ change; new simulation results are needed to evaluate 0.2.
 
 | Run | Change from baseline | Steps |
 | --- | --- | ---: |
-| `baseline` | Parameters from `run/2_5m-nuc`, with `s2_c: 0.2` | 500,000 |
+| `baseline` | Parameters from `run/other-experiments/2_5m-nuc`, with `s2_c: 0.2` | 500,000 |
 | `act_slope_0_20` | `act_slope: 0.03` → `0.2` | 500,000 |
 | `adh_frac_0_06` | `adh_frac: 0.03` → `0.06` | 500,000 |
 | `act_slope_0_20_adh_frac_0_06` | Both changes above | 500,000 |
@@ -29,7 +29,7 @@ Regenerate the run directories in a fresh checkout, before simulation outputs
 are present, with:
 
 ```bash
-python3 scripts/create_cross22_experiments.py
+uv run python scripts/create_cross22_experiments.py
 ```
 
 Run each directory with `build/examples/run_model run/cross22/<run-name>`
@@ -45,7 +45,7 @@ when launched again; changing `num_iters` does not resume an earlier run.
 On the machine containing the `results.h5` files, run from the repository root:
 
 ```bash
-python scripts/plot_cross22_diagnostics.py run/cross22
+uv run python scripts/plot_cross22_diagnostics.py run/cross22
 ```
 
 This reads all experiment subdirectories that contain `results.h5` and writes
@@ -65,7 +65,7 @@ the edge-loss plot compares saved masks and can miss motion between frames.
 Run on the machine with the raw results, from the repository root:
 
 ```bash
-python scripts/analyze_ac_boundary.py run/cross22/baseline run/cross22/baseline_s2_c_0_20 --output run/cross22/ac_boundary_analysis
+uv run python scripts/analyze_ac_boundary.py run/cross22/baseline run/cross22/baseline_s2_c_0_20 --output run/cross22/ac_boundary_analysis
 ```
 
 Alternatively, pass `run/cross22` to analyze all available result files. The

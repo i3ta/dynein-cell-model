@@ -1,0 +1,31 @@
+[project]
+name = "dynein-cell-model"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "h5py==3.14.0",
+    "imageio==2.37.3",
+    "ipympl==0.10.0",
+    "jupyter==1.1.1",
+    "matplotlib==3.10.7",
+    "numpy==2.3.3",
+    "pandas==2.3.3",
+    "pillow==11.3.0",
+    "pyyaml==6.0.3",
+    "scipy==1.17.1",
+    "snakemake>=9,<10",
+    "torch==2.11.0",
+    "tqdm==4.67.1",
+    "snakesee>=0.2.0",
+]
+
+[project.entry-points."snakesee.plugins"]
+cross22 = "cross22_snakesee:Cross22Progress"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "workflow"}
+py-modules = ["cross22_snakesee"]

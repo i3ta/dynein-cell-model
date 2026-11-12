@@ -9,7 +9,7 @@ from PIL import Image
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "run" / "2_5m-nuc"
+SOURCE = ROOT / "run" / "other-experiments" / "2_5m-nuc"
 DESTINATION = ROOT / "run" / "cross22"
 
 # The paper reports a roughly 56 um control-cell length. The initial cell mask
