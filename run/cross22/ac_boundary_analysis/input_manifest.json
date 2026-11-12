@@ -1,0 +1,56 @@
+{
+  "threshold": 0.1,
+  "fingerprint_scope": "Saved t frames and analyzed cell/nuc/A/AC arrays; masks normalized to booleans. Not a whole-file HDF5 hash.",
+  "sources": [
+    {
+      "experiment": "baseline",
+      "saved_run_metadata": {
+        "initial_s2": 0.2,
+        "initial_s2_c": 0.05,
+        "initial_seed": 0,
+        "initial_diffusion_backend": "kokkos",
+        "configured_num_iters": 500000,
+        "initial_save_t": 1000
+      },
+      "source_path": "/home/aaronhung/projects/dynein-cell-model/run/cross22/baseline/results.h5",
+      "size_bytes": 12174614168,
+      "mtime_ns": 1794433907418521300,
+      "device": 66308,
+      "inode": 42347961,
+      "analyzed_dataset_sha256": {
+        "t": "17caf3a4904c60ae723431e14c45b1a3295e6e9692d132559c8a3dc9902175f2",
+        "cell": "75c0abe3d383786e4308757b56f44dee0b6710be62d9be702f442121018fa9fb",
+        "nuc": "d3103233b8fd580dd53268bc40429f3c87ffc6fb43a071b5818edba02f96ab9b",
+        "AC": "b3733da4dcc79695273fec6f7753397b23e30c2619e745ae637656154fe02a24",
+        "A": "116e63076a23e645f954f68c25e92a5ca1f07dc85bfb1bfab4d304e0eb2786b2"
+      },
+      "current_config_yaml_not_proof_of_run_settings": "k: 1.6\nk_nuc: 4\ng: 2\nT: 500\nT_nuc: 1\nact_slope: 0.03\nadh_sigma: 5\nadh_basal: 0.3\nadh_frac: 0.03\nadh_num: 50\nR0: 20\nR_nuc: 1\ndyn_basal: 0.9\nprop_factor: 1\ndyn_sigma: 1.417\ndyn_scale: 1.609\nDA: 0.0003333333\nDI: 0.0333333333\nk0: 0.10\nk0_min: 0.01\nk0_scalar: 10\ngamma: 1\ndelta: 1\nA0: 0.4\ns1: 0.7\ns2: 0.2\ns2_c: 0.05\nF0: 0.5\nkn: 1\nks: 0.25\neps: 0.1\ndt: 3.75e-4\ndx: 7.0755e-3\nA_max: 0.67\nA_min: 0.044\nAC_max: 0.67\nAC_min: 0.044\nsim_rows: 1500\nsim_cols: 600\nseed: 0\nnum_iters: 500000\nframe_padding: 20\ndiff_t: 100\nsave_t: 1000\nadh_t: 200\nfr_t: 50\ndiffusion_backend: kokkos\n",
+      "measurements_sha256": "9848ea42a737b1cc191f26cc82fe267ce86ca1c4d09a5a3ee743396912bf75a5"
+    },
+    {
+      "experiment": "baseline_s2_c_0_20",
+      "saved_run_metadata": {
+        "initial_s2": 0.2,
+        "initial_s2_c": 0.2,
+        "initial_seed": 0,
+        "initial_diffusion_backend": "kokkos",
+        "configured_num_iters": 500000,
+        "initial_save_t": 1000
+      },
+      "source_path": "/home/aaronhung/projects/dynein-cell-model/run/cross22/baseline_s2_c_0_20/results.h5",
+      "size_bytes": 12174614168,
+      "mtime_ns": 1794433884945216940,
+      "device": 66308,
+      "inode": 42599064,
+      "analyzed_dataset_sha256": {
+        "t": "17caf3a4904c60ae723431e14c45b1a3295e6e9692d132559c8a3dc9902175f2",
+        "cell": "e6a6d164fc8ce82fd15b8680720c1c4f6d67d4bc8ded477f7b45830ba4e23bb0",
+        "nuc": "2c9e832775afa501f0fff22b34766f79af5d85ef162f04d724263cc7160f9430",
+        "AC": "25069db36dd8a11b9c2ca2750329b604c6634fe86575026172a3e76afc6d2a21",
+        "A": "9ca57ebb6a34c2f1e0a982d50a03868b1c2362ea47c27fe80807aed34c3404d5"
+      },
+      "current_config_yaml_not_proof_of_run_settings": "k: 1.6\nk_nuc: 4\ng: 2\nT: 500\nT_nuc: 1\nact_slope: 0.03\nadh_sigma: 5\nadh_basal: 0.3\nadh_frac: 0.03\nadh_num: 50\nR0: 20\nR_nuc: 1\ndyn_basal: 0.9\nprop_factor: 1\ndyn_sigma: 1.417\ndyn_scale: 1.609\nDA: 0.0003333333\nDI: 0.0333333333\nk0: 0.10\nk0_min: 0.01\nk0_scalar: 10\ngamma: 1\ndelta: 1\nA0: 0.4\ns1: 0.7\ns2: 0.2\ns2_c: 0.2\nF0: 0.5\nkn: 1\nks: 0.25\neps: 0.1\ndt: 3.75e-4\ndx: 7.0755e-3\nA_max: 0.67\nA_min: 0.044\nAC_max: 0.67\nAC_min: 0.044\nsim_rows: 1500\nsim_cols: 600\nseed: 0\nnum_iters: 500000\nframe_padding: 20\ndiff_t: 100\nsave_t: 1000\nadh_t: 200\nfr_t: 50\ndiffusion_backend: kokkos\n",
+      "measurements_sha256": "cf6f09c92fd30af978b6200c2af3a66b81949cc5af2730362a07d6e34b031fe3"
+    }
+  ]
+}
