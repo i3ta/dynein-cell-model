@@ -178,7 +178,8 @@ TEST(ProceduralApi, InitializesAndValidatesMasksDeterministically) {
 }
 
 TEST(ProceduralApi, OutputIsOptionalAndWriterFinalizesDatasets) {
-  const auto config = smallConfig();
+  auto config = smallConfig();
+  config.s2C = 0.2;
   const auto cell = disk(20, 20, 6);
   const auto nuc = disk(20, 20, 2);
   const auto env = environment(20, 20);
@@ -197,5 +198,11 @@ TEST(ProceduralApi, OutputIsOptionalAndWriterFinalizesDatasets) {
   HighFive::File file(path.string(), HighFive::File::ReadOnly);
   EXPECT_EQ(file.getDataSet("t").getSpace().getDimensions()[0], 2);
   EXPECT_EQ(file.getDataSet("cell").getSpace().getDimensions()[0], 2);
+  double s2C = 0;
+  file.getAttribute("initial_s2_c").read(s2C);
+  EXPECT_DOUBLE_EQ(s2C, config.s2C);
+  std::string backend;
+  file.getAttribute("initial_diffusion_backend").read(backend);
+  EXPECT_EQ(backend, config.diffusionBackend);
   std::filesystem::remove(path);
 }

@@ -40,6 +40,14 @@ int main(int argc, char *argv[]) {
 
   // read files
   dcm::CellModelConfig config(configFile.string());
+  std::cout << "Config: " << std::filesystem::absolute(configFile)
+            << "\nOutput: " << std::filesystem::absolute(results)
+            << "\nBackend: " << config.diffusionBackend
+            << ", s2: " << config.s2 << ", s2_c: " << config.s2C
+            << ", seed: " << config.seed << std::endl;
+  if (std::filesystem::exists(results))
+    std::cout << "Replacing existing results.h5. Regenerate animations and "
+                 "diagnostics afterward to match this run." << std::endl;
 
   // parse masks
   dcm::Mat_i nucleus_mask =

@@ -74,6 +74,7 @@ public:
                        HighFive::File::Truncate) {}
   HighFive::File file;
   std::map<std::string, size_t> next;
+  bool metadataWritten = false;
 };
 
 OutputWriter::OutputWriter(const std::string &path)
@@ -89,6 +90,18 @@ OutputWriter::OutputWriter(OutputWriter &&) noexcept = default;
 OutputWriter &OutputWriter::operator=(OutputWriter &&) noexcept = default;
 
 void OutputWriter::saveState(const CellState &state) {
+  if (!impl->metadataWritten) {
+    const auto &config = state.config;
+    const auto params = config.diffusionBackend == "kokkos"
+                            ? state.params : config.getDiffusionParams();
+    impl->file.createAttribute("initial_s2", params.s2);
+    impl->file.createAttribute("initial_s2_c", params.s2C);
+    impl->file.createAttribute("initial_seed", config.seed);
+    impl->file.createAttribute("initial_diffusion_backend", config.diffusionBackend);
+    impl->file.createAttribute("configured_num_iters", config.numIters);
+    impl->file.createAttribute("initial_save_t", config.saveT);
+    impl->metadataWritten = true;
+  }
   using FloatMatrix =
       Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
   const FloatMatrix a = state.A.cast<float>(), i = state.I.cast<float>(),

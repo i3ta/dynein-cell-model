@@ -17,3 +17,6 @@ build*
 **/results.h5
 .DS_Store
 perf.data
+/.snakemake/
+/results/cross22/
+/results/cross22-imported/

@@ -36,6 +36,12 @@ def main(dir: str, output: str, batch_size: int = 50, downsample: int = 1):
     slice_cols = slice(None, None, downsample)
 
     env_img = plt.imread(env_path)
+    if env_img.ndim == 3:
+        env_img = np.any(env_img[..., :3] > 0, axis=-1)
+    if env_img.shape != (rows, cols):
+        raise ValueError(
+            f"Environment shape {env_img.shape} does not match cell shape {(rows, cols)}"
+        )
     env_mask = 0.25 * (env_img > 0).astype(np.float32)
     if downsample > 1:
         env_mask = env_mask[slice_rows, slice_cols]

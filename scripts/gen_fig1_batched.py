@@ -45,6 +45,8 @@ def main(dir: str, output: str, batch_size: int = 100):
     print(f"\nPass 2: Loading {len(frames)} frames...")
 
     env_img = plt.imread(env_path)
+    if env_img.ndim == 3:
+        env_img = np.any(env_img[..., :3] > 0, axis=-1)
     env_mask = (env_img > 0).astype(np.float32)
 
     selected_data = {}
