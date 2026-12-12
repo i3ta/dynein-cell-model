@@ -34,6 +34,20 @@ figures and diagnostics. It reuses existing outputs when they are up to date.
 Use the same output-path pattern for other runs registered in `cross22.yaml`.
 Target a specific file, since the run folder itself is not a declared output.
 
+For the CUDA pipeline on the GPU server, use the CUDA output root and config:
+
+```bash
+uv run snakemake --cores 4 results/cross22-cuda/baseline_s2_c_0_10/results.h5 \
+  --resources simulations=1 --configfile experiments/cross22-cuda.yaml
+```
+
+Use `results/cross22-cuda/baseline_s2_c_0_10/` for figure and diagnostic targets
+too, with the same CUDA config option. The output folder need not exist.
+The workflow creates it, stages the shared base masks/config, applies the
+trial overrides, generates the crossed collagen environment, and runs the
+simulator. It publishes the new results after validation; it does not copy
+another trial's `results.h5`.
+
 To use an existing, rebuilt Kokkos runner instead of the managed CMake build,
 add `--config simulator=build/examples/run_model` to the Snakemake command,
 before `--` if present.

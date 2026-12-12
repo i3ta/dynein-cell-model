@@ -30,6 +30,12 @@ STATIC_OUTPUTS = (
     "diagnostics/ac_boundary/{run}_timeseries.csv",
     "diagnostics/ac_boundary/summary.csv",
     "diagnostics/ac_boundary/input_manifest.json",
+    "diagnostics/polarity/polarity.png",
+    "diagnostics/polarity/edges_A.png",
+    "diagnostics/polarity/edges_AC.png",
+    "diagnostics/polarity/timeseries.csv",
+    "diagnostics/polarity/summary.csv",
+    "diagnostics/polarity/input_manifest.json",
 )
 PYTHON = sys.executable
 
@@ -94,6 +100,58 @@ rule cross22_figures:
         [path for group in GROUPS if group != "smoke" for path in comparison_files(group)]
 
 
+rule screening:
+    input:
+        [run_path(run, "diagnostics/scoring/summary.csv")
+         for run in config.get("screening_runs", [])]
+
+
+rule migration_score:
+    input:
+        h5=result,
+        script="scripts/score_migration.py"
+    output:
+        summary=run_path("{run}", "diagnostics/scoring/summary.csv"),
+        windows=run_path("{run}", "diagnostics/scoring/windows.csv"),
+        frames=run_path("{run}", "diagnostics/scoring/frames.csv"),
+        manifest=run_path("{run}", "diagnostics/scoring/input_manifest.json")
+    params:
+        settings=json.dumps(config.get("scoring", {}), sort_keys=True)
+    run:
+        from score_migration import score, write_csv as write_score_csv
+        options = json.loads(params.settings)
+        summary, windows, frames, manifest = score(input.h5, **options)
+        if not windows:
+            raise WorkflowError("Scoring needs at least one complete window")
+        destination = Path(output.summary).parent
+        destination.mkdir(parents=True, exist_ok=True)
+        write_score_csv(Path(output.summary), [summary])
+        write_score_csv(Path(output.windows), windows)
+        write_score_csv(Path(output.frames), frames)
+        Path(output.manifest).write_text(json.dumps(manifest, indent=2, allow_nan=False) + "\n")
+
+
+rule nuclear_catchup:
+    input:
+        h5=[run_path(name, "results.h5") for name in config.get("nuclear_test", {}).get("runs", [])],
+        configs=[run_path(name, "config.yaml") for name in config.get("nuclear_test", {}).get("runs", [])],
+        script="scripts/nuclear_catchup.py",
+        polarity="scripts/analyze_polarity_edges.py",
+        scoring="scripts/score_migration.py",
+        boundary="scripts/analyze_ac_boundary.py"
+    output:
+        summary=f"{OUTPUT}/diagnostics/nuclear_catchup/summary.csv",
+        timeseries=f"{OUTPUT}/diagnostics/nuclear_catchup/timeseries.csv",
+        plot=f"{OUTPUT}/diagnostics/nuclear_catchup/comparison.png",
+        manifest=f"{OUTPUT}/diagnostics/nuclear_catchup/input_manifest.json"
+    params:
+        specification=json.dumps({"output_root": OUTPUT, "runs": RUNS,
+                                  "nuclear_test": config.get("nuclear_test", {})}, sort_keys=True)
+    run:
+        from nuclear_catchup import analyze as analyze_nuclear_test
+        analyze_nuclear_test(json.loads(params.specification), Path(output.summary).parent)
+
+
 if not EXISTING and not EXTERNAL_SIMULATOR:
     rule build_simulator:
         input:
@@ -115,7 +173,7 @@ if not EXISTING and not EXTERNAL_SIMULATOR:
             """
             mkdir -p {params.build_dir:q}
             (
-                cmake -S . -B {params.build_dir:q} -DCMAKE_BUILD_TYPE=Release {params.args:q} &&
+                cmake -S . -B {params.build_dir:q} -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF {params.args:q} &&
                 cmake --build {params.build_dir:q} --target run_model --parallel {threads}
             ) > {log:q} 2>&1 || {{
                 status=$?
@@ -226,6 +284,26 @@ rule ac_boundary:
     shell:
         "{PYTHON:q} {input.script:q} {input.h5:q} --output {params.destination:q} "
         "--threshold {params.threshold} --name {wildcards.run:q}"
+
+
+rule polarity_edges:
+    input:
+        h5=result,
+        script="scripts/analyze_polarity_edges.py",
+        helper="scripts/analyze_ac_boundary.py"
+    output:
+        polarity=run_path("{run}", "diagnostics/polarity/polarity.png"),
+        edges_a=run_path("{run}", "diagnostics/polarity/edges_A.png"),
+        edges_ac=run_path("{run}", "diagnostics/polarity/edges_AC.png"),
+        series=run_path("{run}", "diagnostics/polarity/timeseries.csv"),
+        summary=run_path("{run}", "diagnostics/polarity/summary.csv"),
+        manifest=run_path("{run}", "diagnostics/polarity/input_manifest.json")
+    params:
+        destination=run_path("{run}", "diagnostics/polarity"),
+        threshold=config["ac_threshold"]
+    shell:
+        "{PYTHON:q} {input.script:q} {input.h5:q} --output {params.destination:q} "
+        "--ac-threshold {params.threshold} --name {wildcards.run:q}"
 
 
 rule compare_movement:

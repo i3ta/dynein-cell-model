@@ -97,6 +97,7 @@ Use `uv run python scripts/<script>.py` for standalone scripts or
 The default target runs two 10-step simulations and writes movement diagnostics
 and a comparison to `results/cross22/comparisons/smoke/`. CMake builds the
 Kokkos-enabled runner in `build-cross22/` using the system dependencies above.
+This build uses `-DBUILD_TESTING=OFF`, so GoogleTest is optional for simulations.
 
 ```bash
 uv run snakemake --cores 4 --resources simulations=1
@@ -137,6 +138,72 @@ can rerun the affected simulations.
 Full simulations can use substantial time and disk space. When replacing a
 previous run, Snakemake keeps a temporary backup until the new run succeeds.
 
+### Run on an NVIDIA RTX 4070 Ti
+
+On the Linux GPU host, make sure the CUDA toolkit's `nvcc` is on `PATH`.
+The CUDA configuration enables the existing Kokkos diffusion kernels for
+Ada compute capability 8.9 and uses its own build and results directories.
+
+```bash
+uv run snakemake --cores 4 smoke --resources simulations=1 \
+  --configfile experiments/cross22-cuda.yaml
+grep -F 'Kokkos execution space: Cuda' results/cross22-cuda/smoke_*/simulation.log
+```
+
+After both smoke runs pass, use `cross22_figures` in place of `smoke` to run
+the full experiment. Kokkos runs reaction-diffusion on the GPU. Other model
+steps and HDF5 output still run on the CPU.
+
+### Analyze edges relative to changing polarity
+
+Analyze an existing results file directly without scheduling a simulation:
+
+```bash
+uv run python scripts/analyze_polarity_edges.py results/cross22-cuda/baseline_s2_c_0_10
+```
+
+This writes to that run's `diagnostics/polarity/` folder. Outputs are
+`polarity.png`, `edges_A.png`, `edges_AC.png`, an unsmoothed `timeseries.csv`,
+`summary.csv`, and an `input_manifest.json` recording settings and source
+metadata. The script streams one frame at a time and does not modify HDF5.
+
+The same outputs are available through the generic Snakemake `polarity_edges`
+rule. To guarantee analysis only for existing CUDA results, use import mode:
+
+```bash
+uv run snakemake --cores 1 \
+  results/cross22-cuda/baseline_s2_c_0_10/diagnostics/polarity/summary.csv \
+  --configfile experiments/cross22-cuda.yaml \
+  --config existing_results=results/cross22-cuda output_root=results/cross22-cuda
+```
+
+In normal workflow mode, requesting this output will schedule its simulation
+if required. It is also included in `cross22_figures`.
+
+The analysis estimates two independent directions: A's concentration centroid
+relative to the cell's geometric centroid, and AC's above-0.1 concentration
+centroid relative to the cytosol's geometric centroid. Subtracting each
+domain's own center avoids assigning polarity to a uniform signal simply
+because the nucleus is off center. Directions with offset/RMS-radius below
+0.05 are omitted; this is an analysis choice, adjustable with `--min-strength`.
+These directions are signal proxies, not reconstructed force directions.
+
+For motion and site changes, each interval uses its starting direction and
+cell center for both frames. A polarity reversal therefore cannot by itself
+produce apparent edge translation. Positive trailing-edge advance means the
+rear moves forward. Positive leading-edge advance means the front moves
+forward. Compare both with cell and nucleus advance to distinguish coordinated
+translation from extension or internal nuclear shuttling.
+
+The geometry panel uses the current frame's direction and should not be read
+as a movement trace. Edges use the 2nd and 98th percentiles of boundary
+projections to reduce sensitivity to isolated tips; `--edge-quantile 0` uses
+the extreme tips. Plot traces use a 5-frame moving mean (`--window`); CSVs are
+unsmoothed. Front/rear adhesion losses are disappearing occupied sites divided
+by occupied sites at interval start. They cannot count all detachments or
+track adhesion identities between saved frames. Results cannot establish rear
+anchoring or a missing force by themselves.
+
 ### Monitor a running simulation
 
 Run `uv run snakesee watch` from the repository root in a second terminal.
@@ -171,7 +238,33 @@ existing_run_names:
 Pass that file with `--configfile`. A missing source file is reported during
 planning, and this mode does not schedule a build or simulation.
 
+## Migration scoring and staged parameter screening
+
+See [the scoring and screening guide](experiments/migration_screening.md) for
+the score definition, output interpretation, short-horizon checks, and complete
+campaign commands. The pipeline streams saved masks, ranks coordinated
+cell/nucleus/front/rear motion, and prepares progressively longer runs while
+retaining a baseline and randomly selected exploratory candidates.
+
+```bash
+uv run python scripts/score_migration.py /path/to/run
+uv run python scripts/screen_migration.py init \
+  experiments/migration_screen.yaml results/migration-screen/pilot-01
+```
+
+Initialization prepares a reproducible experiment; it does not launch runs.
+The proposed search bounds and 0–100 ranking are heuristics, not fitted
+experimental parameters. Later stages restart from the original masks.
+
 ## Testing
+
+For the controlled normal/slower/fixed nucleus experiment, see
+[the nuclear catch-up test](experiments/nuclear_catchup.md). It includes setup,
+run commands and diagnostics for active-front compression and reversals.
+
+The C++ tests require GoogleTest and nlohmann/json. CMake enables the tests by
+default for manual builds. Use `-DBUILD_TESTING=OFF` to build only the model
+and examples.
 
 ```bash
 # Run tests

@@ -12,8 +12,16 @@ add_library(dynein_cell_model
 target_include_directories(dynein_cell_model PUBLIC include)
 
 option(DCM_ENABLE_KOKKOS "Build the portable Kokkos diffusion backend" ON)
+if(Kokkos_ENABLE_CUDA AND NOT DCM_ENABLE_KOKKOS)
+    message(FATAL_ERROR "CUDA diffusion requires DCM_ENABLE_KOKKOS=ON")
+endif()
 if(DCM_ENABLE_KOKKOS)
     find_package(Kokkos 4.5...<5.0 CONFIG QUIET)
+    if(Kokkos_FOUND AND Kokkos_ENABLE_CUDA AND NOT "CUDA" IN_LIST Kokkos_DEVICES)
+        message(FATAL_ERROR
+            "The installed Kokkos lacks CUDA support. Set Kokkos_DIR to a CUDA-enabled "
+            "Kokkos install or use -DCMAKE_DISABLE_FIND_PACKAGE_Kokkos=TRUE to build it here.")
+    endif()
     if(NOT Kokkos_FOUND)
         message(STATUS "Kokkos not found, fetching Kokkos 4.5.01")
         include(FetchContent)

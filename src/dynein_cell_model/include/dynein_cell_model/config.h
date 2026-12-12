@@ -53,6 +53,8 @@ public:
                      ///< retraction weights to study effect of scaling
   double dynSigma;   ///< multiplier for perimeter-derived dynein Gaussian width
   double dynScale;   ///< factor to scale dynF values by
+  double nucMobility; ///< diagnostic multiplier for both nuclear acceptance probabilities
+  int nucMobilityStart; ///< first step using nucMobility; default zero
 
   // Reaction-diffusion parameters
   double DA;       ///< Diffusion coefficient of active GTPase

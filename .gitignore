@@ -19,6 +19,12 @@ build*
 perf.data
 /.snakemake/
 /.venv/
+__pycache__/
 /workflow/*.egg-info/
 /results/cross22/
+/results/cross22-cuda/
 /results/cross22-imported/
+/results/migration-screen/
+/results/nuclear-catchup/
+/data/cell-tracking/
+/results/cell-tracking/

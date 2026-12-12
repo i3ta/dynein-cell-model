@@ -1,0 +1,108 @@
+# Change only the outer cell-edge activity response from the normal seed 1 baseline.
+base_run: run/other-experiments/2_5m-nuc
+build_dir: build-cross22-cuda
+cmake_args:
+- -DKokkos_ENABLE_CUDA=ON
+- -DKokkos_ARCH_ADA89=ON
+simulation_threads: 1
+defaults:
+  s2_c: 0.2
+  num_iters: 500000
+  diffusion_backend: kokkos
+runs:
+  baseline_s2_c_0_05:
+    s2_c: 0.05
+  baseline_s2_c_0_10:
+    s2_c: 0.1
+    seed: 0
+    num_iters: 500000
+    save_t: 1000
+  baseline_s2_c_0_20: {}
+  act_slope_0_20:
+    act_slope: 0.2
+  adh_frac_0_06:
+    adh_frac: 0.06
+  act_slope_0_20_adh_frac_0_06:
+    act_slope: 0.2
+    adh_frac: 0.06
+  dyn_basal_0_50:
+    dyn_basal: 0.5
+    num_iters: 100000
+  smoke_s2_c_0_05:
+    s2_c: 0.05
+    num_iters: 10
+    save_t: 1
+  smoke_s2_c_0_20:
+    s2_c: 0.2
+    num_iters: 10
+    save_t: 1
+  s3_act_slope_010_seed_1:
+    k: 1.6
+    k_nuc: 4
+    g: 2
+    T: 500
+    T_nuc: 1
+    act_slope: 0.1
+    adh_sigma: 5
+    adh_basal: 0.34899649629810603
+    adh_frac: 0.03
+    adh_num: 50
+    R0: 20
+    R_nuc: 1
+    dyn_basal: 0.9
+    prop_factor: 1
+    dyn_sigma: 1.417
+    dyn_scale: 1.609
+    DA: 0.0003333333
+    DI: 0.0333333333
+    k0: 0.1
+    k0_min: 0.01
+    k0_scalar: 10
+    gamma: 1
+    delta: 1
+    A0: 0.4
+    s1: 0.7
+    s2: 0.2
+    F0: 0.5
+    kn: 1
+    ks: 0.25
+    eps: 0.15075855859563667
+    dt: 0.000375
+    dx: 0.0070755
+    A_max: 0.67
+    A_min: 0.044
+    AC_max: 0.67
+    AC_min: 0.044
+    sim_rows: 1500
+    sim_cols: 600
+    seed: 1
+    num_iters: 740000
+    frame_padding: 20
+    diff_t: 100
+    save_t: 10000
+    adh_t: 200
+    fr_t: 50
+    diffusion_backend: kokkos
+    s2_c: 0.09393313734753186
+    nuc_mobility: 1.0
+    nuc_mobility_start: 100000
+comparisons:
+  smoke:
+  - smoke_s2_c_0_05
+  - smoke_s2_c_0_20
+  feedback:
+  - baseline_s2_c_0_05
+  - baseline_s2_c_0_10
+  - baseline_s2_c_0_20
+  parameter_sweep:
+  - baseline_s2_c_0_20
+  - act_slope_0_20
+  - adh_frac_0_06
+  - act_slope_0_20_adh_frac_0_06
+  - dyn_basal_0_50
+output_root: results/migration-screen/s3-cell-edge-pilot
+screening_runs:
+- s3_act_slope_010_seed_1
+scoring:
+  window_steps: 80000
+  burn_in: 100000

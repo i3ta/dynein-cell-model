@@ -100,6 +100,8 @@ void OutputWriter::saveState(const CellState &state) {
     impl->file.createAttribute("initial_diffusion_backend", config.diffusionBackend);
     impl->file.createAttribute("configured_num_iters", config.numIters);
     impl->file.createAttribute("initial_save_t", config.saveT);
+    impl->file.createAttribute("initial_nuc_mobility", config.nucMobility);
+    impl->file.createAttribute("initial_nuc_mobility_start", config.nucMobilityStart);
     impl->metadataWritten = true;
   }
   using FloatMatrix =

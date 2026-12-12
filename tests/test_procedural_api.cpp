@@ -51,6 +51,8 @@ TEST(ProceduralApi, ConfigRoundTripsEverySavedField) {
   auto config = smallConfig();
   config.g = 1.7;
   config.propFactor = 0.4;
+  config.nucMobility = 0.5;
+  config.nucMobilityStart = 10;
   config.s2C = 0.2;
   config.saveDir = "snapshots";
   config.diffusionBackend = "kokkos";
@@ -63,6 +65,8 @@ TEST(ProceduralApi, ConfigRoundTripsEverySavedField) {
   EXPECT_EQ(loaded.adhNum, config.adhNum);
   EXPECT_DOUBLE_EQ(loaded.g, config.g);
   EXPECT_DOUBLE_EQ(loaded.propFactor, config.propFactor);
+  EXPECT_DOUBLE_EQ(loaded.nucMobility, config.nucMobility);
+  EXPECT_EQ(loaded.nucMobilityStart, config.nucMobilityStart);
   EXPECT_DOUBLE_EQ(loaded.s2C, config.s2C);
   EXPECT_DOUBLE_EQ(loaded.getDiffusionParams().s2C, config.s2C);
   EXPECT_EQ(loaded.saveDir, config.saveDir);
@@ -79,12 +83,16 @@ TEST(ProceduralApi, MissingCytosolicFeedbackRetainsLegacyDefault) {
   config.saveFile(path.string());
   auto yaml = YAML::LoadFile(path.string());
   yaml.remove("s2_c");
+  yaml.remove("nuc_mobility");
+  yaml.remove("nuc_mobility_start");
   {
     std::ofstream output(path);
     output << yaml;
   }
   const dcm::CellModelConfig loaded(path.string());
   EXPECT_DOUBLE_EQ(loaded.s2C, 0.05);
+  EXPECT_DOUBLE_EQ(loaded.nucMobility, 1.0);
+  EXPECT_EQ(loaded.nucMobilityStart, 0);
   std::filesystem::remove(path);
 }
 
@@ -204,5 +212,59 @@ TEST(ProceduralApi, OutputIsOptionalAndWriterFinalizesDatasets) {
   std::string backend;
   file.getAttribute("initial_diffusion_backend").read(backend);
   EXPECT_EQ(backend, config.diffusionBackend);
+  double mobility = -1;
+  int mobilityStart = -1;
+  file.getAttribute("initial_nuc_mobility").read(mobility);
+  file.getAttribute("initial_nuc_mobility_start").read(mobilityStart);
+  EXPECT_DOUBLE_EQ(mobility, config.nucMobility);
+  EXPECT_EQ(mobilityStart, config.nucMobilityStart);
+  std::filesystem::remove(path);
+}
+
+TEST(ProceduralApi, NuclearInterventionPreservesPrefixAndFreezesOnlyNucleus) {
+  auto config = smallConfig();
+  config.diffT = 1;
+  const auto cell = disk(20, 20, 6), nuc = disk(20, 20, 2);
+  const auto env = environment(20, 20);
+  auto normal = dcm::initializeState(config, cell, nuc, env);
+  config.nucMobility = 0;
+  config.nucMobilityStart = 5;
+  auto fixed = dcm::initializeState(config, cell, nuc, env);
+  for (auto *state : {&normal, &fixed}) {
+    state->A = cell.cast<double>() * 0.2;
+    state->I = cell.cast<double>() * 0.6;
+    const auto cytosol = (cell - nuc).cast<double>();
+    state->AC = cytosol * 0.2;
+    state->IC = cytosol * 0.6;
+  }
+  for (int i = 0; i < 5; ++i) {
+    dcm::step(normal);
+    dcm::step(fixed);
+    EXPECT_TRUE((normal.cell.array() == fixed.cell.array()).all());
+    EXPECT_TRUE((normal.nuc.array() == fixed.nuc.array()).all());
+    EXPECT_TRUE(normal.AC.isApprox(fixed.AC, 0));
+    EXPECT_TRUE(normal.FC.isApprox(fixed.FC, 0));
+    EXPECT_EQ(normal.rng, fixed.rng);
+  }
+  const dcm::ViewI anchor = fixed.nuc;
+  const dcm::ViewD ac = fixed.AC;
+  dcm::simulateSteps(fixed, 20);
+  EXPECT_TRUE((fixed.nuc.array() == anchor.array()).all());
+  EXPECT_EQ(fixed.t, 25);
+  EXPECT_FALSE(fixed.AC.isApprox(ac, 1e-12));
+}
+
+TEST(ProceduralApi, InvalidNuclearMobilityIsRejected) {
+  const auto path = std::filesystem::temp_directory_path() / "dcm-invalid-mobility.yaml";
+  for (double mobility : {-0.1, 1.1}) {
+    auto config = smallConfig();
+    config.nucMobility = mobility;
+    config.saveFile(path.string());
+    EXPECT_THROW(dcm::CellModelConfig loaded(path.string()), std::invalid_argument);
+  }
+  auto config = smallConfig();
+  config.nucMobilityStart = -1;
+  config.saveFile(path.string());
+  EXPECT_THROW(dcm::CellModelConfig loaded(path.string()), std::invalid_argument);
   std::filesystem::remove(path);
 }

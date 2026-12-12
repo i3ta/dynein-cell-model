@@ -12,11 +12,13 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-enable_testing()
+include(CTest)
 
 add_subdirectory(src)
 add_subdirectory(examples)
-add_subdirectory(tests)
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()
 
 
 if(NOT CMAKE_BUILD_TYPE)

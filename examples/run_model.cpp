@@ -8,6 +8,10 @@
 #include <opencv2/core/matx.hpp>
 #include <tqdm.hpp>
 
+#ifdef DCM_ENABLE_KOKKOS
+#include <Kokkos_Core.hpp>
+#endif
+
 #include "dynein_cell_model/dynein_cell_model.h"
 #include "dynein_cell_model/io.h"
 #include "dynein_cell_model/simulate.h"
@@ -44,7 +48,14 @@ int main(int argc, char *argv[]) {
             << "\nOutput: " << std::filesystem::absolute(results)
             << "\nBackend: " << config.diffusionBackend
             << ", s2: " << config.s2 << ", s2_c: " << config.s2C
-            << ", seed: " << config.seed << std::endl;
+            << ", seed: " << config.seed
+            << ", nuclear mobility: " << config.nucMobility
+            << " starting at step " << config.nucMobilityStart << std::endl;
+#ifdef DCM_ENABLE_KOKKOS
+  if (config.diffusionBackend == "kokkos")
+    std::cout << "Kokkos execution space: "
+              << Kokkos::DefaultExecutionSpace::name() << std::endl;
+#endif
   if (std::filesystem::exists(results))
     std::cout << "Replacing existing results.h5. Regenerate animations and "
                  "diagnostics afterward to match this run." << std::endl;

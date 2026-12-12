@@ -476,6 +476,7 @@ void protrudeNuc(CellState &state) {
 
     const double w =
         std::pow(n / C, config.kNuc) * rCor * vCor *
+        (state.t >= config.nucMobilityStart ? config.nucMobility : 1.0) *
         (config.dynBasal + (1 - config.dynBasal) * state.dynF(r, c));
 
     if (state.probDist(state.rng) < w) {
@@ -535,6 +536,7 @@ void retractNuc(CellState &state) {
         !state.nuc(r, c + 1);
 
     const double w = std::pow(n / C, config.kNuc) * rCor * vCor *
+                     (state.t >= config.nucMobilityStart ? config.nucMobility : 1.0) *
                      (config.dynBasal +
                       (1 - config.dynBasal) *
                           (1 - state.dynF(r, c))); // inverted from protrusion
@@ -606,6 +608,7 @@ void protrudeNucDep(CellState &state) {
         state.nuc(r, c + 1);
     const double w =
         std::pow(n / C, config.kNuc) * rCor * vCor *
+        (state.t >= config.nucMobilityStart ? config.nucMobility : 1.0) *
         (config.dynBasal + (1 - config.dynBasal) * state.dynF(r, c));
 
     // try protruding to this pixel
@@ -681,6 +684,7 @@ void retractNucDep(CellState &state) {
         !state.nuc(r, c + 1);
     const double w =
         std::pow(n / C, config.kNuc) * rCor * vCor *
+        (state.t >= config.nucMobilityStart ? config.nucMobility : 1.0) *
         (config.dynBasal + (1 - config.dynBasal) * state.dynF(r, c));
 
     // try retracting this pixel

@@ -1,4 +1,5 @@
 #include <fstream>
+#include <cmath>
 #include <stdexcept>
 
 #include <yaml-cpp/node/node.h>
@@ -27,6 +28,8 @@ CellModelConfig::CellModelConfig() {
   RNuc = 1;
   dynBasal = 0.9;
   propFactor = 1;
+  nucMobility = 1;
+  nucMobilityStart = 0;
   dynSigma = 1.0;
   dynScale = 0.683;
   DA = 0.0003333333;
@@ -97,6 +100,11 @@ CellModelConfig::CellModelConfig(std::string config_file) : CellModelConfig() {
   RNuc = config["R_nuc"].as<double>();
   dynBasal = config["dyn_basal"].as<double>();
   propFactor = config["prop_factor"].as<double>();
+  nucMobility = config["nuc_mobility"].as<double>(1.0);
+  nucMobilityStart = config["nuc_mobility_start"].as<int>(0);
+  if (!std::isfinite(nucMobility) || nucMobility < 0 || nucMobility > 1 ||
+      nucMobilityStart < 0)
+    throw std::invalid_argument("nuc_mobility must be in [0,1] and nuc_mobility_start nonnegative");
   dynSigma = config["dyn_sigma"].as<double>();
   dynScale = config["dyn_scale"].as<double>();
   DA = config["DA"].as<double>();
@@ -155,6 +163,8 @@ void CellModelConfig::saveFile(std::string dest_file) const {
   config["R_nuc"] = RNuc;
   config["dyn_basal"] = dynBasal;
   config["prop_factor"] = propFactor;
+  config["nuc_mobility"] = nucMobility;
+  config["nuc_mobility_start"] = nucMobilityStart;
   config["dyn_sigma"] = dynSigma;
   config["dyn_scale"] = dynScale;
   config["DA"] = DA;

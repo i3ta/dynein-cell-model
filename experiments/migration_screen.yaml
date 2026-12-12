@@ -1,0 +1,31 @@
+# Proposed exploration bounds, not experimentally fitted parameter priors.
+# Paths are relative to the repository root. No simulations launch on init.
+workflow_configs:
+  - experiments/cross22-cuda.yaml
+design_seed: 42
+samples: 24
+fixed:
+  seed: 0
+  save_t: 5000
+reference:
+  adh_sigma: 5
+  adh_basal: 0.3
+  s2_c: 0.1
+  eps: 0.1
+parameters:
+  adh_sigma: {choices: [5, 10, 15]}
+  adh_basal: {min: 0.15, max: 0.5}
+  s2_c: {min: 0.05, max: 0.2}
+  eps: {min: 0.05, max: 0.2, log: true}
+scoring:
+  window_steps: 10000
+  burn_in: 0
+  axis_degrees: 11.0
+  edge_quantile: 0.02
+  min_speed: 0.1
+  target_speed: 1.0
+  min_windows: 2
+stages:
+  - {steps: 50000}
+  - {steps: 200000, top: 6, explore: 2}
+  - {steps: 500000, top: 3, explore: 1}

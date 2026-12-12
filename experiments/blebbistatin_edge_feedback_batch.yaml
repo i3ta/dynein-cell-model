@@ -1,0 +1,80 @@
+# Paired S3 fit around screen_005. The existing controls use s2_c ≈ 0.094.
+base_run: run/other-experiments/2_5m-nuc
+build_dir: build-cross22-cuda
+cmake_args:
+  - -DKokkos_ENABLE_CUDA=ON
+  - -DKokkos_ARCH_ADA89=ON
+simulation_threads: 1
+output_root: results/migration-screen/s3-edge-feedback-batch
+
+defaults:
+  k: 1.6
+  k_nuc: 4
+  g: 2
+  T: 500
+  T_nuc: 1
+  adh_sigma: 5
+  adh_basal: 0.34899649629810603
+  adh_frac: 0.03
+  adh_num: 50
+  R0: 20
+  R_nuc: 1
+  dyn_basal: 0.9
+  prop_factor: 1
+  dyn_sigma: 1.417
+  dyn_scale: 1.609
+  DA: 0.0003333333
+  DI: 0.0333333333
+  k0: 0.1
+  k0_min: 0.01
+  k0_scalar: 10
+  gamma: 1
+  delta: 1
+  A0: 0.4
+  s1: 0.7
+  s2: 0.2
+  F0: 0.5
+  kn: 1
+  ks: 0.25
+  eps: 0.15075855859563667
+  dt: 0.000375
+  dx: 0.0070755
+  A_max: 0.67
+  A_min: 0.044
+  AC_max: 0.67
+  AC_min: 0.044
+  sim_rows: 1500
+  sim_cols: 600
+  num_iters: 740000
+  frame_padding: 20
+  diff_t: 100
+  save_t: 10000
+  adh_t: 200
+  fr_t: 50
+  diffusion_backend: kokkos
+  nuc_mobility: 1.0
+  nuc_mobility_start: 100000
+
+runs:
+  act_030_s2c_070_seed_1: {act_slope: 0.03, s2_c: 0.07, seed: 1}
+  act_030_s2c_070_seed_2: {act_slope: 0.03, s2_c: 0.07, seed: 2}
+  act_030_s2c_130_seed_1: {act_slope: 0.03, s2_c: 0.13, seed: 1}
+  act_030_s2c_130_seed_2: {act_slope: 0.03, s2_c: 0.13, seed: 2}
+  act_065_s2c_070_seed_1: {act_slope: 0.065, s2_c: 0.07, seed: 1}
+  act_065_s2c_070_seed_2: {act_slope: 0.065, s2_c: 0.07, seed: 2}
+  act_065_s2c_130_seed_1: {act_slope: 0.065, s2_c: 0.13, seed: 1}
+  act_065_s2c_130_seed_2: {act_slope: 0.065, s2_c: 0.13, seed: 2}
+
+screening_runs:
+  - act_030_s2c_070_seed_1
+  - act_030_s2c_070_seed_2
+  - act_030_s2c_130_seed_1
+  - act_030_s2c_130_seed_2
+  - act_065_s2c_070_seed_1
+  - act_065_s2c_070_seed_2
+  - act_065_s2c_130_seed_1
+  - act_065_s2c_130_seed_2
+
+scoring:
+  window_steps: 80000
+  burn_in: 100000

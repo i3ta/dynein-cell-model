@@ -1,0 +1,7 @@
+build_dir: build-cross22-cuda
+output_root: results/cross22-cuda
+cmake_args:
+  - -DKokkos_ENABLE_CUDA=ON
+  - -DKokkos_ARCH_ADA89=ON
+defaults:
+  diffusion_backend: kokkos
